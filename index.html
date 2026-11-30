@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Execution is the product</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f5f2;
+      --paper: #fffcf7;
+      --ink: #1c1915;
+      --muted: #5c564c;
+      --faint: #8a8276;
+      --line: #e4dfd6;
+      --accent: #1d4e89;
+      --accent-soft: #e7eef6;
+      --green: #1f7a4d;
+      --blue: #1d4e89;
+      --yellow: #8a6a12;
+      --gray: #6b6560;
+      --warn: #8a4b12;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 17px/1.5 "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+    h1, h2, h3 { font-family: "Avenir Next", "Segoe UI", sans-serif; font-weight: 650; letter-spacing: -0.02em; margin: 0; }
+    h1 { font-size: 34px; line-height: 1.15; }
+    h2 { font-size: 22px; margin-top: 8px; }
+    h3 { font-size: 16px; }
+    p { margin: 0; }
+    .lede { color: var(--muted); max-width: 68ch; }
+    .source { color: var(--faint); font-size: 13px; font-family: "Avenir Next", "Segoe UI", sans-serif; }
+    header { display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px; }
+    .switch { display: flex; gap: 8px; }
+    button {
+      font: 14px/1 "Avenir Next", "Segoe UI", sans-serif;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+    section { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+    .rail { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .step {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 8px 12px;
+      min-width: 120px;
+    }
+    .step b { display: block; color: var(--accent); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; }
+    .step span { font-size: 14px; }
+    .arrow { color: var(--faint); }
+    .split { display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 28px; }
+    .quad { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+    .theme-lead {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .kicker { color: var(--accent); font: 600 12px/1.3 "Avenir Next", "Segoe UI", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; }
+    .themes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .muted { color: var(--muted); font-size: 15px; }
+    .gaps { display: flex; flex-direction: column; gap: 6px; font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 15px; font-weight: 600; }
+    .bar { display: flex; height: 14px; width: 100%; background: var(--line); overflow: hidden; }
+    .bar i { display: block; height: 100%; }
+    .legend { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+    .legend div { display: flex; gap: 10px; align-items: baseline; }
+    .swatch { width: 12px; height: 12px; flex: none; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: var(--paper); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .stats { display: flex; gap: 28px; flex-wrap: wrap; }
+    .stat b { display: block; font: 600 28px/1 "Avenir Next", "Segoe UI", sans-serif; }
+    .stat span { color: var(--muted); font-size: 13px; font-family: "Avenir Next", "Segoe UI", sans-serif; }
+    details { border: 1px solid var(--line); background: var(--paper); padding: 0 14px; }
+    summary { cursor: pointer; font-family: "Avenir Next", "Segoe UI", sans-serif; font-weight: 600; padding: 12px 0; }
+    pre {
+      margin: 0;
+      padding: 14px;
+      background: #1c1915;
+      color: #f6f5f2;
+      overflow: auto;
+      font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .note {
+      border-left: 3px solid var(--line);
+      padding: 8px 12px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+    .hidden { display: none; }
+    @media (max-width: 800px) {
+      .split, .quad, .themes { grid-template-columns: 1fr; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Execution is the product</h1>
+      <div class="switch" role="tablist">
+        <button type="button" id="tab-summary" aria-pressed="true">Executive summary</button>
+        <button type="button" id="tab-drill" aria-pressed="false">Drilldown</button>
+      </div>
+      <p class="lede" id="mode-line">Stay here to open the session. Switch to Drilldown when the room wants status, domain work, or the status payload.</p>
+      <p class="source">Source: leadership notes prepared for this session. Statuses are as stated in those notes. This page is a snapshot, not a live Cursor canvas.</p>
+    </header>
+
+    <div id="summary">
+      <section>
+        <p>Tech companies will pay Unit to finish a financial workflow, globally. Advice is not the product. AI pushes consumption toward execution, and cheap, fast money movement can replace reconciliation and batching.</p>
+        <p><strong>An accounts-receivable cycle is done only when all six steps are done.</strong></p>
+        <div class="rail" id="rail"></div>
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>What clients are trying to finish</h2>
+          <div class="quad" style="margin-top: 12px">
+            <div>
+              <h3>Own the lifecycle</h3>
+              <p class="muted">A financial workflow inside a vertical product. Sometimes money movement only. Sometimes a shift from payables to receivables, then storing money.</p>
+            </div>
+            <div>
+              <h3>Go international</h3>
+              <p class="muted">Competitors are global. They already see activity they cannot serve, and non-US entities or non-USD flows block audiences they want.</p>
+            </div>
+            <div>
+              <h3>Pay for execution</h3>
+              <p class="muted">The finished operational cycle is the definition of done, not a recommendation about how to run it.</p>
+            </div>
+            <div>
+              <h3>Agentic, watch only</h3>
+              <p class="muted">Sequence, Highbeam, and Folio are early. Attention is high. Adoption is not. No staff against this in the session.</p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2>Where Unit is thin</h2>
+          <div class="gaps" style="margin-top: 12px">
+            <div>Consumer use</div>
+            <div>Trust entities</div>
+            <div>Heavy non-US business</div>
+            <div>Passthrough money movement</div>
+            <div>Check deposit, including mail and lockbox</div>
+            <div>Payables and bill pay</div>
+            <div>Receivables</div>
+          </div>
+          <p class="muted" style="margin-top: 10px">Passthrough is the Increase / Gusto pattern: a foot in the door, possibly a loss leader.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Four themes</h2>
+        <div class="theme-lead">
+          <div class="kicker">1 · Lead with this</div>
+          <h3>Be deterministic</h3>
+          <p class="muted">The bar is Benepass and Highbeam. Cards and API performance first, most-used endpoints then the slowest. Revolving credit and network visibility sit in this theme.</p>
+        </div>
+        <div class="themes">
+          <div>
+            <h3>2 · Program management is a dial</h3>
+            <p class="muted">More control: bring-your-own KYC/KYB, decisioning, assignments, roles per rail. Less control: Unit runs real-time money movement and finance ops.</p>
+          </div>
+          <div>
+            <h3>3 · Finish the money job</h3>
+            <p class="muted">Checks, payables, receivables, and the rails under them. International send, non-US onboarding, and foreign-currency accounts live here, not as a fifth theme.</p>
+          </div>
+          <div>
+            <h3>4 · Legible to build on</h3>
+            <p class="muted">Understand Unit in about three minutes. See the path to one use case. One status shape: a code and a description.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Named work by status</h2>
+        <p class="muted">Sixteen items are named in the notes. Twelve already have a live status. Four are not staffed.</p>
+        <div class="bar" aria-hidden="true">
+          <i style="width:12.5%;background:#1f7a4d"></i>
+          <i style="width:50%;background:#1d4e89"></i>
+          <i style="width:12.5%;background:#c4a035"></i>
+          <i style="width:25%;background:#8a8276"></i>
+        </div>
+        <div class="legend">
+          <div><i class="swatch" style="background:#1f7a4d"></i><span><strong>Rolling out · 2.</strong> Real-Time Payments receive, check automation</span></div>
+          <div><i class="swatch" style="background:#1d4e89"></i><span><strong>In progress · 8.</strong> Real-Time Payments send, FedNow, lockboxes, document automation, OFAC enrollment, Relay KYC/KYB, Onboarding V2, docs</span></div>
+          <div><i class="swatch" style="background:#c4a035"></i><span><strong>Discovery or queued · 2.</strong> Push to card, broader assignments</span></div>
+          <div><i class="swatch" style="background:#8a8276"></i><span><strong>Not staffed · 4.</strong> Issuing stack, Zelle, wire drawdown send, Request for Payment</span></div>
+        </div>
+        <p class="source">Source: leadership notes for this session. Each count is how those notes label the item.</p>
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>Still a choice</h2>
+          <p class="muted">Pick one to staff. Rails already in flight stay in flight.</p>
+          <table>
+            <thead><tr><th>Candidate</th><th>Theme</th></tr></thead>
+            <tbody>
+              <tr><td>Virtual account numbers</td><td>Less program management</td></tr>
+              <tr><td>Wire drawdown send</td><td>Reopen a parked rail</td></tr>
+              <tr><td>Check image capture</td><td>Be deterministic</td></tr>
+              <tr><td>Several reasons on one check</td><td>Legible to build on</td></tr>
+              <tr><td>Broader assignments</td><td>Already queued next</td></tr>
+              <tr><td>Trust entities</td><td>Named demand, no build yet</td></tr>
+              <tr><td>Secured credit cards</td><td>Productize the offer</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h2>Close the room on these</h2>
+          <p>1. Repeat “execution of the workflow” after the onsite?</p>
+          <p>2. Take passthrough as a foot in the door, or keep declining it?</p>
+          <p>3. International first slice: send, onboard non-US entities, or foreign currency?</p>
+          <p>4. Leave agentic as a watch item?</p>
+          <p>5. Which one choice above gets people?</p>
+        </div>
+      </section>
+    </div>
+
+    <div id="drill" class="hidden">
+      <section>
+        <div class="stats">
+          <div class="stat"><b>4</b><span>Client movements</span></div>
+          <div class="stat"><b>4</b><span>Themes that sort the work</span></div>
+          <div class="stat"><b>12</b><span>Workstreams underway</span></div>
+          <div class="stat"><b>7</b><span>Choices still open</span></div>
+        </div>
+      </section>
+      <section>
+        <h2>The claim</h2>
+        <p>Unit helps tech companies develop, offer, and grow financial services globally. They will pay to finish a financial workflow. Advice and recommendation are not the product they are buying. As AI adoption grows, people will consume financial services as execution. Cheap, fast ways to move money can replace reconciliation and batching, which simplifies the accounting and produces a better outcome.</p>
+        <p><strong>An accounts-receivable cycle is done only when every step below is done.</strong></p>
+        <div class="rail" id="rail-drill"></div>
+      </section>
+      <hr />
+      <section>
+        <h2>What clients are trying to finish</h2>
+        <div class="quad">
+          <div>
+            <h3>Own more of the finance lifecycle</h3>
+            <p class="muted">Companies are putting a financial workflow inside a vertical product. Sometimes the job is only to move money, with no reason to store a balance. Some are moving from payables toward receivables. Some want to add the ability to store money on top of a flow they already run.</p>
+          </div>
+          <div>
+            <h3>Cover international use</h3>
+            <p class="muted">They see competitors going global. They already see financial activity they cannot serve. They want a larger share of the customers they have, and they want audiences that are blocked today by non-US entities and by non-USD or non-US money flows.</p>
+          </div>
+          <div>
+            <h3>Pay for execution</h3>
+            <p class="muted">The way financial services are consumed is shifting. AI adoption accelerates execution over advisory. The definition of done is the finished operational cycle, not a recommendation about how to run it.</p>
+          </div>
+          <div>
+            <p class="note"><strong>Agentic use is a watch item.</strong> There is a lot of attention and little adoption so far. Early birds named in the notes: Sequence, Highbeam, and Folio. Do not treat this as a roadmap bet in this session.</p>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Where Unit is thin today</h2>
+        <p class="muted">These are the demands the current platform is less equipped to serve. Passthrough money movement is included because Increase used it to win Gusto: a foot in the door, and possibly a loss leader in a longer tactic.</p>
+        <table>
+          <thead><tr><th>Gap</th><th>What clients are asking for</th></tr></thead>
+          <tbody>
+            <tr><td>Consumer use</td><td>End-consumer products, outside the business-client core</td></tr>
+            <tr><td>Trust entities</td><td>Onboarding and serving trusts</td></tr>
+            <tr><td>Heavy non-US business</td><td>Marketplaces and companies whose offering is local outside the US</td></tr>
+            <tr><td>Passthrough money movement</td><td>Move money without a stored-balance product. Increase captured Gusto here.</td></tr>
+            <tr><td>Check deposit</td><td>Processing, including cases where mailing and lockbox are part of the offer</td></tr>
+            <tr><td>Payables and bill pay</td><td>Accounts payable as a workflow, not only a payment</td></tr>
+            <tr><td>Receivables</td><td>Invoicing, collection, and the books staying in sync</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <hr />
+      <section>
+        <h2>Four themes</h2>
+        <p class="muted">Reliability, new rails, program-management flexibility, revolving credit, network visibility, finance operations for smaller businesses, and ease of building all land in these four. International coverage is the response to the demand above: send money internationally, onboard non-US entities, and manage foreign-currency accounts. It is not a fifth theme.</p>
+        <div class="theme-lead">
+          <div class="kicker">Theme 1 · Lead with this</div>
+          <h3>Be deterministic</h3>
+          <p>Clients expect this from a financial-services provider. Software companies build on the APIs, and software needs predictable behavior. Where Unit cannot be deterministic, those clients are disappointed. Stable is not enough: the behavior also has to meet the market.</p>
+          <p>The bar is the more sensitive companies, named as Benepass and Highbeam. Near-term pressure is cards and API performance. Order the API work by the most-used endpoints, then by the slowest of those.</p>
+          <p class="muted">Revolving credit sits here: automated reconciliation across the accounts involved, simpler and more accurate repayment returns, and statements that match the transactions and the accounts. Network visibility sits here too: clients need to troubleshoot, show progress, and improve their own experience.</p>
+        </div>
+        <div class="themes">
+          <div>
+            <h3>Choose the program-management load</h3>
+            <p class="muted">Clients should take on as much program management as they want and can support at each stage.</p>
+            <p><strong>More control for the client.</strong> Bring-your-own KYC and KYB. Take part in money-movement decisioning. Assignments where they are missing. Roles and responsibilities that match the rail. More programmatic authorization.</p>
+            <p><strong>Less control, Unit runs the work.</strong> Move money in real time. Run finance-ops flows: receivables reconciliation, lockboxes, virtual account numbers, and payables.</p>
+          </div>
+          <div>
+            <h3>Finish the money job</h3>
+            <p class="muted">Check deposits, payables and bill pay, and receivables (invoicing and collections). New rails exist so those jobs can actually complete.</p>
+            <p class="muted">Real-Time Payments send, FedNow, push to card, and a modern issuing stack are in this theme. Lockboxes let a client outsource mail collection, scanning, and check depositing.</p>
+          </div>
+          <div>
+            <h3>Make Unit legible to build on</h3>
+            <p class="muted">The docs task force is aimed at two questions: can someone understand Unit at a high level in about three minutes, and is it clear how Unit works and how to implement their exact use case?</p>
+            <p class="muted">Sandbox should expose real functionality as broadly as possible. Status messages should carry a code and a description, in one shared shape.</p>
+          </div>
+        </div>
+        <p><strong>The status shape to standardize on.</strong> Check deposit is the concrete example: a status, then one or more reasons with a code and a description. The same shape should travel across resources.</p>
+        <pre>{
+  "data": {
+    "type": "checkDeposit",
+    "id": "123",
+    "attributes": {
+      "status": "Rejected",
+      "statusReasons": [
+        {
+          "code": "MissingSignature",
+          "description": "The check is not signed by the issuer, making it invalid."
+        }
+      ]
+    }
+  }
+}</pre>
+      </section>
+      <hr />
+      <section>
+        <h2>Already in motion</h2>
+        <p class="muted">Twelve workstreams are underway: rolling out, in progress, in discovery, or explicitly queued as the next build. Four more are on the list with no meaningful progress or are not prioritized. They stay visible so the room does not rediscover them as new ideas.</p>
+        <table>
+          <thead><tr><th>Work</th><th>Status</th><th>What the notes say</th></tr></thead>
+          <tbody>
+            <tr><td>Real-Time Payments receive</td><td>Rolling out</td><td>Done. Live with Thread. Certification still open for PWB and i3.</td></tr>
+            <tr><td>Real-Time Payments send</td><td>In progress</td><td>About 3–4 months.</td></tr>
+            <tr><td>FedNow</td><td>In progress</td><td>Timing is still open.</td></tr>
+            <tr><td>Push to card</td><td>Discovery</td><td>Setup decisions and technical discovery.</td></tr>
+            <tr><td>Issuing stack</td><td>No meaningful progress</td><td>Named, not moving.</td></tr>
+            <tr><td>Zelle</td><td>No meaningful progress</td><td>Relay unlocked this with another bank on the network. That relationship is a path to copy.</td></tr>
+            <tr><td>Wire drawdown send</td><td>Not prioritized</td><td>On the list, not staffed.</td></tr>
+            <tr><td>Request for Payment</td><td>Not prioritized</td><td>On the list, not staffed.</td></tr>
+            <tr><td>Lockboxes</td><td>In progress</td><td>Receivables stack. Mail collection, scanning, and deposit.</td></tr>
+            <tr><td>Check automation</td><td>Rolling out</td><td>Done. Cuts manual operations cost.</td></tr>
+            <tr><td>Document automation</td><td>In progress</td><td>Better experience, fewer documents in manual review, lower operations cost.</td></tr>
+            <tr><td>OFAC enrollment</td><td>In progress</td><td>Vendor cost reduction. Office of Foreign Assets Control screening.</td></tr>
+            <tr><td>KYB and KYC for Relay</td><td>In progress</td><td>Bring-your-own identity for that program.</td></tr>
+            <tr><td>Broader assignments</td><td>Queued next</td><td>Next build for the switching and configuration offer. Roles and responsibilities across more of the platform.</td></tr>
+            <tr><td>Onboarding V2</td><td>In progress</td><td>Tech-debt replacement in risk, fraud, and data.</td></tr>
+            <tr><td>Docs</td><td>In progress</td><td>Task force. Current focus is the three-minute introduction and the path from “how Unit works” to a specific use case.</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Work behind the themes</h2>
+        <p class="muted">Open a domain only if the room asks what sits underneath a theme. Empty categories from the notes are omitted.</p>
+        <details>
+          <summary>Risk, fraud, and data</summary>
+          <table>
+            <thead><tr><th>Kind</th><th>Work</th></tr></thead>
+            <tbody>
+              <tr><td>Improve</td><td>Real-time document-type identification, using more of Au10tix</td></tr>
+              <tr><td>Improve</td><td>Support the Wix migration</td></tr>
+              <tr><td>Automate</td><td>Document automation: fewer manual reviews and lower operations cost</td></tr>
+              <tr><td>Cost</td><td>OFAC enrollment: lower vendor cost</td></tr>
+              <tr><td>Debt</td><td>Onboarding V2</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details>
+          <summary>Core banking</summary>
+          <table>
+            <thead><tr><th>Kind</th><th>Work</th></tr></thead>
+            <tbody>
+              <tr><td>Improve</td><td>Fewer check-deposit rejections and returns</td></tr>
+              <tr><td>Improve</td><td>Real-time guidance while a check image is captured</td></tr>
+              <tr><td>Automate</td><td>Check-deposit automation, done and rolling out, to cut manual operations cost</td></tr>
+              <tr><td>New rail</td><td>Real-Time Payments send</td></tr>
+              <tr><td>New rail</td><td>FedNow</td></tr>
+              <tr><td>New</td><td>Receivables lockboxes</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details>
+          <summary>Credit and cards</summary>
+          <table>
+            <thead><tr><th>Kind</th><th>Work</th></tr></thead>
+            <tbody>
+              <tr><td>Improve</td><td>Fewer stand-ins. Look at the existing server setup internally. Ask Digital Payment Switch for a project, with a single owner, so Unit gets guidance and practices from that team.</td></tr>
+              <tr><td>Improve</td><td>During a stand-in, authorization should still behave the way the client would have acted. As part of the Digital Payment Switch project, push that auth logic so it can run there.</td></tr>
+              <tr><td>Improve</td><td>Revolving credit: automated reconciliation across the accounts involved, simpler and more accurate repayment returns, and statements aligned with transactions and accounts.</td></tr>
+              <tr><td>New</td><td>Card level 2 and level 3 data</td></tr>
+              <tr><td>New</td><td>Push to card</td></tr>
+              <tr><td>New</td><td>Modern issuing stack</td></tr>
+            </tbody>
+          </table>
+        </details>
+      </section>
+      <hr />
+      <section>
+        <h2>Choices still open</h2>
+        <p class="muted">These are not already staffed as a committed build, except broader assignments, which the notes already name as the next candidate. Pick against the themes. Given Real-Time Payments send, FedNow, push to card, and lockboxes already in flight, the useful question is which one of these actually gets people.</p>
+        <table>
+          <thead><tr><th>Candidate</th><th>Theme</th><th>Why it is still a choice</th></tr></thead>
+          <tbody>
+            <tr><td>Virtual account numbers</td><td>Less program management</td><td>Lets a client support finance operations without holding the whole program. The notes name the capability and stop before the use cases.</td></tr>
+            <tr><td>Wire drawdown send</td><td>Finish the money job</td><td>Currently not prioritized. Putting it here is a decision to reopen it, not a new idea.</td></tr>
+            <tr><td>Check image capture</td><td>Be deterministic</td><td>Improve the capture experience in the check-deposit component.</td></tr>
+            <tr><td>Several status reasons on one check</td><td>Legible to build on</td><td>Share more than one reason, in the status shape shown above.</td></tr>
+            <tr><td>Broader assignments</td><td>More program management</td><td>Already queued as the next build for roles and responsibilities. The room can confirm that, or swap it.</td></tr>
+            <tr><td>Trust entities</td><td>Where Unit is thin</td><td>Demand is named. No build is described yet.</td></tr>
+            <tr><td>Productize secured credit cards</td><td>Be deterministic</td><td>Turn the secured credit-card offer into a product, rather than a one-off.</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Questions for the room</h2>
+        <p>1. Does “execution of the workflow” become the line this group repeats after the onsite?</p>
+        <p>2. Is passthrough money movement a foot in the door worth taking, on the Increase and Gusto pattern, or a segment Unit still declines?</p>
+        <p>3. Which international slice comes first: send money internationally, onboard non-US entities, or foreign-currency accounts?</p>
+        <p>4. Does agentic stay a watch item (Sequence, Highbeam, Folio), with no staff against it in this cycle?</p>
+        <p>5. Of the seven choices above, which single one gets staff, given the rails already in flight?</p>
+      </section>
+    </div>
+  </main>
+  <script>
+    const steps = ["Do the work", "Send the invoice", "Collect the payment", "Update the invoice", "Update the books", "Update the ERP"];
+    function rail(id) {
+      const el = document.getElementById(id);
+      steps.forEach((label, i) => {
+        const step = document.createElement("div");
+        step.className = "step";
+        step.innerHTML = "<b>" + (i + 1) + "</b><span>" + label + "</span>";
+        el.appendChild(step);
+        if (i < steps.length - 1) {
+          const arrow = document.createElement("span");
+          arrow.className = "arrow";
+          arrow.textContent = "→";
+          el.appendChild(arrow);
+        }
+      });
+    }
+    rail("rail");
+    rail("rail-drill");
+    const summary = document.getElementById("summary");
+    const drill = document.getElementById("drill");
+    const tabSummary = document.getElementById("tab-summary");
+    const tabDrill = document.getElementById("tab-drill");
+    const line = document.getElementById("mode-line");
+    function show(mode) {
+      const isSummary = mode !== "drill";
+      summary.classList.toggle("hidden", !isSummary);
+      drill.classList.toggle("hidden", isSummary);
+      tabSummary.setAttribute("aria-pressed", String(isSummary));
+      tabDrill.setAttribute("aria-pressed", String(!isSummary));
+      line.textContent = isSummary
+        ? "Stay here to open the session. Switch to Drilldown when the room wants status, domain work, or the status payload."
+        : "Detail for the same session. Switch back to Executive summary to reset the room to the claim, the themes, and the choice.";
+      history.replaceState(null, "", isSummary ? "#summary" : "#drilldown");
+    }
+    tabSummary.addEventListener("click", () => show("summary"));
+    tabDrill.addEventListener("click", () => show("drill"));
+    if (location.hash === "#drilldown") show("drill");
+  </script>
+</body>
+</html>
